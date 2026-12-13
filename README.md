@@ -6,38 +6,20 @@ A full-stack, production-hardened **Chemical Manufacturing, FEFO Inventory, Qual
 
 ## System Architecture
 
-```mermaid
-flowchart LR
-  UI["React 18 + Vite SPA<br/>(Router, TanStack Query, Recharts)"]
-  API["Spring Boot 3.2.5 REST API<br/>(JWT + HttpOnly Refresh Cookie + RBAC)"]
-  FLY["Flyway Migrations<br/>(V1 Baseline, V2 Reference, V3 Triggers)"]
-  DB[("MySQL 8.0 / H2<br/>InnoDB + Pessimistic/Optimistic Locks")]
-  PDF["OpenPDF & CSV Export<br/>(GST Invoice, CoA, BMR, SDS)"]
-  SCH["Spring Scheduler<br/>(Low-Stock & Expiry Alerts + SMTP)"]
-
-  UI -->|"Bearer JWT + Cookies"| API
-  API --> FLY --> DB
-  API --> PDF
-  SCH --> DB
-```
+![Chem-Track v3.0 System Architecture](./docs/system-architecture.png)
 
 ---
 
 ## Core Entity Relationships
 
-```mermaid
-erDiagram
-  UserAccount ||--o{ RefreshToken : holds
-  UserAccount ||--o{ LeaveBalance : "has yearly quota"
-  UserAccount ||--o{ PayrollRecord : "monthly settlement"
-  Chemical ||--o{ StockLot : "FEFO inventory lots"
-  Supplier ||--o{ PurchaseOrder : fulfills
-  Product ||--o{ ProductBomItem : "recipe inputs"
-  Product ||--o{ ProductionBatch : "manufactures"
-  ProductionBatch ||--o{ BatchChemicalUsage : "consumes FEFO lots"
-  ProductionBatch ||--|| QcInspection : "2-step e-sign release"
-  Customer ||--o{ Invoice : "sequential GST invoice"
-```
+| Entity | Relationship | Purpose |
+|---|---|---|
+| `UserAccount` | `1 -> N` `RefreshToken`, `LeaveBalance`, `PayrollRecord` | Auth sessions, yearly leave quotas, monthly payroll |
+| `Chemical` | `1 -> N` `StockLot` | Non-expired FEFO inventory lots (`PESSIMISTIC_WRITE`) |
+| `Supplier` | `1 -> N` `PurchaseOrder` | Approved procurement orders & GRN lot intake |
+| `Product` | `1 -> N` `ProductBomItem`, `ProductionBatch` | Auto-scaled BOM recipes & manufacturing batches |
+| `ProductionBatch` | `1 -> N` `BatchChemicalUsage`; `1 -> 1` `QcInspection` | Lot traceability & 2-step manager e-signature release |
+| `Customer` | `1 -> N` `Invoice` | Sequential GST tax invoices (`INV-YYYY-NNNNN`) |
 
 ---
 
