@@ -1,0 +1,212 @@
+{
+  "info": {
+    "name": "Chem-Track ERP API v3.0",
+    "description": "Production-grade GMP Chemical Manufacturing, Inventory FEFO, Master Data, QC E-Signature, Shifts, Leaves, Payroll & Audit API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Account",
+      "item": [
+        {
+          "name": "Sign Up (Creates plain USER)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"rohan.p\",\n  \"fullName\": \"Rohan Patel\",\n  \"email\": \"rohan@rpindustries.com\",\n  \"password\": \"StrongPass#2026\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (Sets httpOnly refresh cookie + returns JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set('token', res.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"Admin\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh Access Token (Uses refresh cookie)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/refresh" }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/auth/change-password",
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"OldPass\",\n  \"newPassword\": \"NewStrongPass#99\"\n}" }
+          }
+        },
+        {
+          "name": "Logout (Revokes refresh token)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "2. Admin Governance",
+      "item": [
+        {
+          "name": "List Enums (Roles, Departments, Job Titles)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/admin/users/enums" }
+        },
+        {
+          "name": "Assign Role, Department, Shift & Base Salary",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/admin/users/2/role",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"EMPLOYEE\",\n  \"department\": \"PRODUCTION\",\n  \"jobTitle\": \"CHEMICAL_ENGINEER\",\n  \"assignedShiftName\": \"NIGHT SHIFT\",\n  \"baseSalaryInr\": 42000\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Inventory FEFO Lots, Trade & Master Data",
+      "item": [
+        {
+          "name": "List Chemicals (Paged)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/chemicals/paged?page=0&size=20" }
+        },
+        {
+          "name": "Get Stock Lots (FEFO Order)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/chemicals/CHM-001/lots" }
+        },
+        {
+          "name": "Buy Chemical (Creates StockLot)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/procurement/buy",
+            "body": { "mode": "raw", "raw": "{\n  \"chemicalId\": \"CHM-001\",\n  \"requestedVolume\": 250,\n  \"lotNumber\": \"LOT-AC-2026-99\",\n  \"expiryDate\": \"2027-12-31\"\n}" }
+          }
+        },
+        {
+          "name": "Sell Chemical (FEFO + Sequential GST Invoice)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/distribution/sell",
+            "body": { "mode": "raw", "raw": "{\n  \"chemicalId\": \"CHM-001\",\n  \"requestedVolume\": 50,\n  \"customerId\": 1,\n  \"gstType\": \"INTRA_STATE_CGST_SGST\"\n}" }
+          }
+        },
+        {
+          "name": "Receive Purchase Order (GRN -> StockLot)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/purchase-orders/1/receive",
+            "body": { "mode": "raw", "raw": "{\n  \"lotNumber\": \"LOT-GRN-01\",\n  \"expiryDate\": \"2027-11-30\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Batches, QC E-Signature & PDF Reports",
+      "item": [
+        {
+          "name": "Create Batch from Product BOM",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/batches",
+            "body": { "mode": "raw", "raw": "{\n  \"batchId\": \"OMP-2026-50\",\n  \"productId\": 1,\n  \"quantity\": 500,\n  \"useProductBom\": true\n}" }
+          }
+        },
+        {
+          "name": "QC Submit Results",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/qc/2/submit",
+            "body": { "mode": "raw", "raw": "{\n  \"purityPercent\": 99.1,\n  \"moisturePercent\": 0.35,\n  \"phLevel\": 9.1,\n  \"appearanceResult\": \"White powder\"\n}" }
+          }
+        },
+        {
+          "name": "QC Manager E-Sign Decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/qc/2/verify",
+            "body": { "mode": "raw", "raw": "{\n  \"decision\": \"PASSED\",\n  \"signaturePassword\": \"{{managerPassword}}\",\n  \"signatureMeaning\": \"QC Commercial Release\"\n}" }
+          }
+        },
+        {
+          "name": "Download CoA PDF",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/reports/batches/OMP-2026-01/coa.pdf" }
+        }
+      ]
+    },
+    {
+      "name": "5. HR, Leaves, Payroll & Audit Verification",
+      "item": [
+        {
+          "name": "Process Month-End Payroll",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/payroll/process",
+            "body": { "mode": "raw", "raw": "{\n  \"payrollMonth\": \"2026-11\"\n}" }
+          }
+        },
+        {
+          "name": "Verify Audit SHA-256 Chain",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/audit/verify" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+package com.rpindustries.chemtrack.entity;
+
+public enum JobTitle {
+    UNASSIGNED,
+    PLANT_ADMIN,
+    PLANT_MANAGER,
+    SHIFT_SUPERVISOR,
+    CHEMICAL_ENGINEER,
+    REACTOR_OPERATOR,
+    QC_CHEMIST,
+    PROCUREMENT_OFFICER,
+    WAREHOUSE_TECHNICIAN,
+    SAFETY_ENGINEER
+}

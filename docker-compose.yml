@@ -1,0 +1,58 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: chemtrack-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-chem_track}
+      MYSQL_USER: ${MYSQL_USER:-chemtrack_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u$$MYSQL_USER -p$$MYSQL_PASSWORD || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: chemtrack-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      CHEMTRACK_DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-chem_track}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata
+      CHEMTRACK_DB_USER: ${MYSQL_USER:-chemtrack_app}
+      CHEMTRACK_DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      CHEMTRACK_JWT_SECRET: ${CHEMTRACK_JWT_SECRET:?Set CHEMTRACK_JWT_SECRET in .env (min 32+ chars Base64)}
+      CHEMTRACK_ADMIN_USERNAME: ${CHEMTRACK_ADMIN_USERNAME:-Admin}
+      CHEMTRACK_ADMIN_PASSWORD: ${CHEMTRACK_ADMIN_PASSWORD:?Set initial CHEMTRACK_ADMIN_PASSWORD in .env}
+      CHEMTRACK_ADMIN_EMAIL: ${CHEMTRACK_ADMIN_EMAIL:-admin@rpindustries.com}
+      CHEMTRACK_CORS_ORIGINS: ${CHEMTRACK_CORS_ORIGINS:-http://localhost,http://localhost:80,http://localhost:5173}
+      CHEMTRACK_COOKIE_SECURE: ${CHEMTRACK_COOKIE_SECURE:-false}
+    ports:
+      - "8080:8080"
+    volumes:
+      - sds_data:/app/data/sds
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: chemtrack-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+volumes:
+  mysql_data:
+  sds_data:
